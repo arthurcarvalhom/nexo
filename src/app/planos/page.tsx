@@ -1,9 +1,32 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getPlanConfig, type PlanId } from "@/lib/plans";
 import PlanSelector from "@/components/plan-selector";
 
-export default async function PlanosPage() {
+async function PlanosHeaderActions() {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user) {
+    return (
+      <Link className="button button-dark button-small" href="/dashboard">
+        Voltar ao painel
+      </Link>
+    );
+  }
+
+  return (
+    <>
+      <Link className="login-link" href="/login">Entrar</Link>
+      <Link className="button button-dark button-small" href="/signup">Criar meu espaço</Link>
+    </>
+  );
+}
+
+async function PlanosContent() {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -21,6 +44,10 @@ export default async function PlanosPage() {
     }
   }
 
+  return <PlanSelector currentPlan={currentPlan} />;
+}
+
+export default function PlanosPage() {
   return (
     <main className="landing">
       <header className="site-header">
@@ -29,16 +56,9 @@ export default async function PlanosPage() {
           <span>Nexo</span>
         </Link>
         <div className="header-actions">
-          {user ? (
-            <Link className="button button-dark button-small" href="/dashboard">
-              Voltar ao painel
-            </Link>
-          ) : (
-            <>
-              <Link className="login-link" href="/login">Entrar</Link>
-              <Link className="button button-dark button-small" href="/signup">Criar meu espaço</Link>
-            </>
-          )}
+          <Suspense fallback={<Link className="login-link" href="/login">Entrar</Link>}>
+            <PlanosHeaderActions />
+          </Suspense>
         </div>
       </header>
 
@@ -51,7 +71,9 @@ export default async function PlanosPage() {
           Comece grátis com até 3 links e faça upgrade quando precisar de mais links, estatísticas ou personalização avançada.
         </p>
 
-        <PlanSelector currentPlan={currentPlan} />
+        <Suspense fallback={<PlanSelector currentPlan="free" />}>
+          <PlanosContent />
+        </Suspense>
       </section>
 
       <footer className="site-footer">
