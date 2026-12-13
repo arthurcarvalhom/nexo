@@ -3,11 +3,11 @@ import Link from "next/link";
 const faqs = [
   {
     q: "O Nexo é gratuito?",
-    a: "Sim. Você pode criar sua conta, personalizar seu perfil, adicionar links, foto de perfil e banner gratuitamente.",
+    a: "Atualmente sim, você pode criar sua conta e personalizar seu perfil gratuitamente. No entanto, isso pode mudar no futuro: teremos planos que permitirão adicionar mais links e desbloquear outros recursos.",
   },
   {
     q: "Quais formatos de imagem são aceitos para foto de perfil e banner?",
-    a: "Aceitamos imagens em JPEG, PNG ou WebP. A foto de perfil tem limite de 1,5 MB e o banner tem limite de 3 MB.",
+    a: "Aceitamos imagens em JPEG, PNG ou WebP. Tanto a foto de perfil quanto o banner têm limite de 3 MB.",
   },
   {
     q: "Posso alterar meu nome de usuário ou meus links depois?",

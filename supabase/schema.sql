@@ -488,7 +488,7 @@ values (
   'avatars',
   'avatars',
   true,
-  1572864,
+  3145728,
   array['image/jpeg', 'image/png', 'image/webp']
 )
 on conflict (id) do update

@@ -54,7 +54,7 @@ function AvatarForm({ profile, action }: { profile: ProfileData; action: FormAct
         // eslint-disable-next-line @next/next/no-img-element
         <img src={profile.avatar_url} alt="" />
       ) : <span aria-hidden="true">{profile.display_name.trim().charAt(0).toUpperCase() || "✳"}</span>}
-      <label className="form-field"><span>Arquivo da foto <small>· JPEG, PNG ou WebP, até 1,5 MB</small></span><input name="avatar_file" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+      <label className="form-field"><span>Arquivo da foto <small>· JPEG, PNG ou WebP, até 3 MB</small></span><input name="avatar_file" type="file" accept="image/jpeg,image/png,image/webp" /></label>
       <label className="form-field"><span>Ou URL da foto</span><input name="avatar_url" type="url" defaultValue={profile.avatar_url} placeholder="https://…" /></label>
       <Feedback state={state} />
       <button className="button button-outline button-compact" type="submit" disabled={isPending}>{isPending ? "Salvando…" : "Salvar foto"}</button>

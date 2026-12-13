@@ -19,7 +19,7 @@ import {
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-const avatarMaxSize = 1_572_864;
+const avatarMaxSize = 3_145_728;
 const bannerMaxSize = 3_145_728;
 type ImageContentType = "image/jpeg" | "image/png" | "image/webp";
 type ImageInspection =
@@ -267,7 +267,7 @@ export async function saveAvatarAction(
   if (avatarFile) {
     const inspection = await inspectImageFile(avatarFile, avatarMaxSize);
     if (!("contentType" in inspection)) {
-      return failure(imageValidationMessage("foto de perfil", "1,5 MB", inspection));
+      return failure(imageValidationMessage("foto de perfil", "3 MB", inspection));
     }
 
     const path = `${user.id}/avatar`;
