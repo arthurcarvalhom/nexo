@@ -5,7 +5,10 @@ import DashboardEditor, {
 import {
   addLinkAction,
   deleteLinkAction,
+  saveAvatarAction,
+  saveBannerAction,
   saveProfileAction,
+  saveThemeAction,
   signOutAction,
   updateLinkAction,
 } from "@/app/actions";
@@ -30,7 +33,39 @@ async function DashboardContent() {
 
   if (authError || !user) redirect("/login");
 
-  const [{ data: profile, error: profileError }, { data: links, error: linksError }] =
+  const { data: isSuspended, error: suspensionError } = await supabase.rpc(
+    "is_account_suspended",
+  );
+  if (suspensionError) {
+    console.error("DashboardContent: suspension status lookup failed", {
+      code: suspensionError.code,
+    });
+    throw new Error("Não foi possível verificar o status da conta.");
+  }
+  if (isSuspended) {
+    return (
+      <main className="dashboard-shell">
+        <section className="dashboard-main">
+          <div className="editor-content">
+            <div className="editor-card suspended-account-notice">
+              <span className="card-kicker">ACESSO RESTRITO</span>
+              <h1>Esta conta está suspensa</h1>
+              <p>Seu perfil e seus links não estão públicos. Entre em contato com o suporte para mais informações.</p>
+              <form action={signOutAction}>
+                <button className="button button-dark" type="submit">Sair da conta</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  const [
+    { data: profile, error: profileError },
+    { data: links, error: linksError },
+    { data: isAdmin, error: adminError },
+  ] =
     await Promise.all([
       supabase
         .from("profiles")
@@ -43,9 +78,15 @@ async function DashboardContent() {
         .eq("user_id", user.id)
         .order("position", { ascending: true })
         .order("created_at", { ascending: true }),
+      supabase.rpc("is_current_user_admin"),
     ]);
 
-  if (profileError || linksError) {
+  if (profileError || linksError || adminError) {
+    if (adminError) {
+      console.error("DashboardContent: admin role lookup failed", {
+        code: adminError.code,
+      });
+    }
     throw new Error("Não foi possível carregar o painel. Tente novamente.");
   }
 
@@ -70,7 +111,11 @@ async function DashboardContent() {
     <DashboardEditor
       profile={profileData}
       links={linkData}
+      isAdmin={isAdmin === true}
       saveProfileAction={saveProfileAction}
+      saveAvatarAction={saveAvatarAction}
+      saveBannerAction={saveBannerAction}
+      saveThemeAction={saveThemeAction}
       addLinkAction={addLinkAction}
       updateLinkAction={updateLinkAction}
       deleteLinkAction={deleteLinkAction}

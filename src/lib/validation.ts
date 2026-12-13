@@ -58,6 +58,9 @@ const optionalText = (max: number, message: string) =>
 export const profileSchema = z.object({
   displayName: optionalText(80, "O nome pode ter no máximo 80 caracteres."),
   bio: optionalText(160, "A descrição pode ter no máximo 160 caracteres."),
+});
+
+export const avatarUrlSchema = z.object({
   avatarUrl: z
     .union([z.literal(""), z.string().trim().max(2048)])
     .transform((value) => value || null)
@@ -68,10 +71,36 @@ export const profileSchema = z.object({
         .refine((value) => /^https?:\/\//i.test(value), "Use uma URL HTTP ou HTTPS.")
         .nullable(),
     ),
-  theme: z.enum(["light", "dark"], {
-    error: "Escolha um tema válido.",
-  }),
 });
+
+export const themeSchema = z.enum(["light", "dark"], {
+  error: "Escolha um tema válido.",
+});
+
+export const adminAccountsSchema = z.array(
+  z.object({
+    user_id: z.string().uuid(),
+    username: z.string().min(1),
+    display_name: z.string().nullable(),
+    created_at: z.string(),
+    is_admin: z.boolean(),
+    is_suspended: z.boolean(),
+    suspension_reason: z.string().nullable(),
+    link_count: z.coerce.number().int().nonnegative(),
+    links: z.array(
+      z.object({
+        id: z.string().uuid(),
+        title: z.string(),
+        url: z.string().url(),
+        description: z.string().nullable(),
+        is_active: z.boolean(),
+        position: z.number().int(),
+      }),
+    ),
+  }),
+);
+export type AdminAccount = z.infer<typeof adminAccountsSchema>[number];
+export type AdminLink = AdminAccount["links"][number];
 
 export const linkSchema = z.object({
   title: z

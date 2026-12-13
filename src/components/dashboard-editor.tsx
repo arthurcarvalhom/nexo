@@ -25,7 +25,11 @@ export type FormAction = (previousState: ActionState, formData: FormData) => Pro
 interface DashboardEditorProps {
   profile: ProfileData;
   links: LinkData[];
+  isAdmin: boolean;
   saveProfileAction: FormAction;
+  saveAvatarAction: FormAction;
+  saveBannerAction: FormAction;
+  saveThemeAction: FormAction;
   addLinkAction: FormAction;
   updateLinkAction: FormAction;
   deleteLinkAction: FormAction;
@@ -41,39 +45,78 @@ function Feedback({ state }: { state: ActionState }) {
   );
 }
 
-function ProfileForm({ profile, action }: { profile: ProfileData; action: FormAction }) {
+function AvatarForm({ profile, action }: { profile: ProfileData; action: FormAction }) {
   const [state, formAction, isPending] = useActionState(action, {});
   return (
-    <form className="editor-card profile-form" action={formAction} encType="multipart/form-data">
+    <form className="avatar-edit" action={formAction} encType="multipart/form-data">
+      {profile.avatar_url ? (
+        // User-managed avatar URLs cannot use next/image without host configuration.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={profile.avatar_url} alt="" />
+      ) : <span aria-hidden="true">{profile.display_name.trim().charAt(0).toUpperCase() || "✳"}</span>}
+      <label className="form-field"><span>Arquivo da foto <small>· JPEG, PNG ou WebP, até 1,5 MB</small></span><input name="avatar_file" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+      <label className="form-field"><span>Ou URL da foto</span><input name="avatar_url" type="url" defaultValue={profile.avatar_url} placeholder="https://…" /></label>
+      <Feedback state={state} />
+      <button className="button button-outline button-compact" type="submit" disabled={isPending}>{isPending ? "Salvando…" : "Salvar foto"}</button>
+    </form>
+  );
+}
+
+function ProfileForm({
+  profile,
+  action,
+  saveAvatarAction,
+}: {
+  profile: ProfileData;
+  action: FormAction;
+  saveAvatarAction: FormAction;
+}) {
+  const [state, formAction, isPending] = useActionState(action, {});
+  return (
+    <div className="editor-card profile-form">
       <div className="card-heading"><div><span className="card-kicker">SUA IDENTIDADE</span><h2>O seu perfil</h2></div><span className="heading-symbol" aria-hidden="true">✳</span></div>
       <div className="profile-form-grid">
-        <div className="avatar-edit">
-          {profile.avatar_url ? (
-            // User-managed avatar URLs cannot use next/image without host configuration.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={profile.avatar_url} alt="" />
-          ) : <span aria-hidden="true">{profile.display_name.trim().charAt(0).toUpperCase() || "✳"}</span>}
-          <label className="form-field"><span>Arquivo da foto</span><input name="avatar_file" type="file" accept="image/jpeg,image/png,image/webp" /></label>
-          <label className="form-field"><span>Ou URL da foto</span><input name="avatar_url" type="url" defaultValue={profile.avatar_url} placeholder="https://…" /></label>
-        </div>
-        <div className="profile-fields">
+        <AvatarForm profile={profile} action={saveAvatarAction} />
+        <form className="profile-fields" action={formAction}>
           <label className="form-field"><span>Nome de exibição</span><input name="display_name" type="text" defaultValue={profile.display_name} maxLength={80} required placeholder="Como as pessoas te conhecem" /></label>
           <label className="form-field"><span>Bio <small> · até 160 caracteres</small></span><textarea name="bio" defaultValue={profile.bio} maxLength={160} rows={3} placeholder="Conte um pouquinho sobre você…" /></label>
-        </div>
+          <div className="form-footer"><Feedback state={state} /><button className="button button-dark" type="submit" disabled={isPending}>{isPending ? "Salvando…" : "Salvar perfil"} <span aria-hidden="true">↗</span></button></div>
+        </form>
       </div>
-      <section id="aparencia" className="profile-appearance">
-        <div className="appearance-heading"><div><span className="card-kicker">SEU ESPAÇO</span><h3>Aparência</h3></div><span className="heading-symbol" aria-hidden="true">◈</span></div>
-        <div className="appearance-grid">
-          <div className="appearance-banner-preview" aria-label="Prévia do banner do perfil">
-            {profile.banner_url ? (
-              // User-managed banner URLs cannot use next/image without host configuration.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={profile.banner_url} alt="" />
-            ) : <span>Seu banner aparecerá aqui</span>}
-          </div>
-          <div className="appearance-controls">
+    </div>
+  );
+}
+
+function AppearanceForm({
+  profile,
+  saveBannerAction,
+  saveThemeAction,
+}: {
+  profile: ProfileData;
+  saveBannerAction: FormAction;
+  saveThemeAction: FormAction;
+}) {
+  const [bannerState, bannerFormAction, isBannerPending] = useActionState(saveBannerAction, {});
+  const [themeState, themeFormAction, isThemePending] = useActionState(saveThemeAction, {});
+
+  return (
+    <div className="editor-card appearance-card">
+      <div className="appearance-heading"><div><span className="card-kicker">SEU ESPAÇO</span><h2>Aparência</h2></div><span className="heading-symbol" aria-hidden="true">◈</span></div>
+      <div className="appearance-grid">
+        <div className="appearance-banner-preview" aria-label="Prévia do banner do perfil">
+          {profile.banner_url ? (
+            // User-managed banner URLs cannot use next/image without host configuration.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={profile.banner_url} alt="" />
+          ) : <span>Seu banner aparecerá aqui</span>}
+        </div>
+        <div className="appearance-controls">
+          <form className="appearance-upload-form" action={bannerFormAction} encType="multipart/form-data">
             <label className="form-field"><span>Banner de fundo <small>· JPEG, PNG ou WebP, até 3 MB</small></span><input name="banner_file" type="file" accept="image/jpeg,image/png,image/webp" /></label>
-            {profile.banner_url && <label className="remove-banner-control"><input name="remove_banner" type="checkbox" value="true" /><span>Remover o banner ao salvar</span></label>}
+            {profile.banner_url && <label className="remove-banner-control"><input name="remove_banner" type="checkbox" value="true" /><span>Remover o banner</span></label>}
+            <div className="form-footer"><Feedback state={bannerState} /><button className="button button-outline button-compact" type="submit" disabled={isBannerPending}>{isBannerPending ? "Salvando…" : "Salvar banner"}</button></div>
+          </form>
+          <form className="theme-form" action={themeFormAction}>
             <fieldset className="theme-fieldset">
               <legend className="theme-legend">Tema do seu painel</legend>
               <div className="theme-options">
@@ -82,11 +125,11 @@ function ProfileForm({ profile, action }: { profile: ProfileData; action: FormAc
               </div>
               <p className="theme-hint">Essa escolha afeta apenas o seu painel, não o perfil público.</p>
             </fieldset>
-          </div>
+            <div className="form-footer"><Feedback state={themeState} /><button className="button button-outline button-compact" type="submit" disabled={isThemePending}>{isThemePending ? "Salvando…" : "Salvar tema"}</button></div>
+          </form>
         </div>
-      </section>
-      <div className="form-footer"><Feedback state={state} /><button className="button button-dark" type="submit" disabled={isPending}>{isPending ? "Salvando…" : "Salvar alterações"} <span aria-hidden="true">↗</span></button></div>
-    </form>
+      </div>
+    </div>
   );
 }
 
@@ -146,7 +189,11 @@ function AddLinkForm({ action, nextPosition }: { action: FormAction; nextPositio
 export default function DashboardEditor({
   profile,
   links,
+  isAdmin,
   saveProfileAction,
+  saveAvatarAction,
+  saveBannerAction,
+  saveThemeAction,
   addLinkAction,
   updateLinkAction,
   deleteLinkAction,
@@ -177,6 +224,7 @@ export default function DashboardEditor({
           <a className="dashboard-nav-item selected" href="#perfil"><span aria-hidden="true">◫</span> Editar perfil</a>
           <a className="dashboard-nav-item" href="#aparencia"><span aria-hidden="true">◈</span> Aparência</a>
           <a className="dashboard-nav-item" href="#links"><span aria-hidden="true">↗</span> Seus links <span className="nav-count">{links.length}</span></a>
+          {isAdmin && <Link className="dashboard-nav-item" href="/admin"><span aria-hidden="true">⚙</span> Administração</Link>}
         </nav>
         <div className="sidebar-bottom">
           <a className="sidebar-profile-link" href={publicUrl} target="_blank" rel="noopener noreferrer"><span className="sidebar-link-icon">↗</span><span><small>SUA PÁGINA PÚBLICA</small><b>Ver perfil</b></span><span className="sidebar-arrow">↗</span></a>
@@ -201,7 +249,10 @@ export default function DashboardEditor({
 
         <div className="editor-content">
           <section id="perfil" className="editor-section">
-            <ProfileForm profile={profile} action={saveProfileAction} />
+            <ProfileForm profile={profile} action={saveProfileAction} saveAvatarAction={saveAvatarAction} />
+          </section>
+          <section id="aparencia" className="editor-section appearance-section">
+            <AppearanceForm profile={profile} saveBannerAction={saveBannerAction} saveThemeAction={saveThemeAction} />
           </section>
           <section id="links" className="editor-section links-section">
             <div className="section-title-row"><div><span className="card-kicker">SEU UNIVERSO, EM UM CLIQUE</span><h2>Seus links <span className="count-bubble">{links.length}</span></h2></div><span className="section-side-note">Organize o que quer<br />compartilhar com o mundo.</span></div>
