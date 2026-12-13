@@ -65,6 +65,7 @@ export default function Home() {
         <nav className="header-nav" aria-label="Navegação principal">
           <a href="#como-funciona">Como funciona</a>
           <a href="#feito-para-voce">Feito para você</a>
+          <Link href="/planos">Planos</Link>
         </nav>
         <div className="header-actions">
           <Link className="login-link" href="/login">Entrar</Link>

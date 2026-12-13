@@ -238,6 +238,7 @@ export default function DashboardEditor({
           <div><span className="dashboard-breadcrumb">SEU ESPAÇO <span>/</span> EDITOR</span><h1>Bom te ver, {profile.display_name || profile.username}.</h1><p>Deixe seu espaço com a sua cara.</p></div>
           <div className="dashboard-header-actions">
             <div className="dashboard-header-buttons">
+              <Link className="button button-outline button-compact" href="/planos">Planos</Link>
               <button className="button button-preview button-copy" type="button" onClick={copyPublicUrl}>Copiar link</button>
               <a className="button button-preview" href={publicUrl} target="_blank" rel="noopener noreferrer">Abrir meu perfil <span aria-hidden="true">↗</span></a>
             </div>
