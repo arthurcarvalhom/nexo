@@ -464,7 +464,7 @@ grant select (id, username, display_name, bio, avatar_url, banner_url, created_a
 grant select (theme) on public.profiles to authenticated;
 grant insert (id, username, display_name, bio, avatar_url, banner_url, theme, updated_at)
   on public.profiles to authenticated;
-grant update (username, display_name, bio, avatar_url, banner_url, theme, updated_at)
+grant update (display_name, bio, avatar_url, banner_url, theme, updated_at)
   on public.profiles to authenticated;
 grant delete on public.profiles to authenticated;
 
@@ -524,6 +524,7 @@ create policy "Users read their own avatar files"
   using (
     bucket_id = 'avatars'
     and (storage.foldername(name))[1] = (select auth.uid()::text)
+    and not public.is_account_suspended()
   );
 
 drop policy if exists "Users upload their own avatar files" on storage.objects;
@@ -558,6 +559,7 @@ create policy "Users delete their own avatar files"
   using (
     bucket_id = 'avatars'
     and (storage.foldername(name))[1] = (select auth.uid()::text)
+    and not public.is_account_suspended()
   );
 
 drop policy if exists "Users read their own profile banner files" on storage.objects;
@@ -567,6 +569,7 @@ create policy "Users read their own profile banner files"
   using (
     bucket_id = 'profile-banners'
     and (storage.foldername(name))[1] = (select auth.uid()::text)
+    and not public.is_account_suspended()
   );
 
 drop policy if exists "Users upload their own profile banner files" on storage.objects;
@@ -601,6 +604,7 @@ create policy "Users delete their own profile banner files"
   using (
     bucket_id = 'profile-banners'
     and (storage.foldername(name))[1] = (select auth.uid()::text)
+    and not public.is_account_suspended()
   );
 
 create or replace function public.create_profile_for_new_user()

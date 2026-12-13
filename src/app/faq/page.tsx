@@ -49,7 +49,7 @@ export default function FaqPage() {
 
       <footer className="site-footer">
         <Link className="wordmark footer-mark" href="/"><span className="brand-mark">n.</span><span>Nexo</span></Link>
-        <span>© 2026 Nexo — Arthur. Todos os direitos reservados.</span>
+        <span>© 2026 Nexo — <Link href="/arthur">Arthur</Link>. Todos os direitos reservados.</span>
         <span style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
           <Link href="/privacidade">Privacidade</Link>
           <Link href="/termos">Termos de Uso</Link>

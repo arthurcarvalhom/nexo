@@ -68,7 +68,15 @@ export const avatarUrlSchema = z.object({
       z
         .string()
         .url("Informe uma URL válida para a imagem.")
-        .refine((value) => /^https?:\/\//i.test(value), "Use uma URL HTTP ou HTTPS.")
+        .refine((value) => /^https:\/\//i.test(value), "Use uma URL HTTPS.")
+        .refine((value) => {
+          try {
+            const parsed = new URL(value);
+            return !parsed.username && !parsed.password;
+          } catch {
+            return false;
+          }
+        }, "A URL da imagem não pode conter credenciais.")
         .nullable(),
     ),
 });

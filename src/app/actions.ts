@@ -126,14 +126,17 @@ export async function signInAction(
 ): Promise<ActionState> {
   const { supabase } = await getAuthenticatedUser();
   const emailResult = emailSchema.safeParse(getString(formData, "email"));
-  const passwordResult = passwordSchema.safeParse(getString(formData, "password"));
+  const rawPassword = formData.get("password");
+  const password = typeof rawPassword === "string" ? rawPassword : "";
 
   if (!emailResult.success) return failure(firstValidationMessage(emailResult.error));
-  if (!passwordResult.success) return failure(firstValidationMessage(passwordResult.error));
+  if (!password || password.length > 72) {
+    return failure("Informe uma senha válida.");
+  }
 
   const { error } = await supabase.auth.signInWithPassword({
     email: emailResult.data,
-    password: passwordResult.data,
+    password,
   });
 
   if (error) {
@@ -288,6 +291,8 @@ export async function saveAvatarAction(
 
     const { publicUrl } = supabase.storage.from("avatars").getPublicUrl(path).data;
     avatarUrl = `${publicUrl}?v=${Date.now()}`;
+  } else {
+    await supabase.storage.from("avatars").remove([`${user.id}/avatar`]);
   }
 
   const { data, error } = await supabase
@@ -354,6 +359,8 @@ export async function saveBannerAction(
 
     const { publicUrl } = supabase.storage.from("profile-banners").getPublicUrl(path).data;
     bannerUrl = `${publicUrl}?v=${Date.now()}`;
+  } else if (removeBanner) {
+    await supabase.storage.from("profile-banners").remove([`${user.id}/banner`]);
   }
 
   const { data, error } = await supabase
