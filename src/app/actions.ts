@@ -286,7 +286,8 @@ export async function saveAvatarAction(
       return failure("Não foi possível enviar a foto. Tente novamente.");
     }
 
-    avatarUrl = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+    const { publicUrl } = supabase.storage.from("avatars").getPublicUrl(path).data;
+    avatarUrl = `${publicUrl}?v=${Date.now()}`;
   }
 
   const { data, error } = await supabase
@@ -351,7 +352,8 @@ export async function saveBannerAction(
       return failure("Não foi possível enviar o banner. Tente novamente.");
     }
 
-    bannerUrl = supabase.storage.from("profile-banners").getPublicUrl(path).data.publicUrl;
+    const { publicUrl } = supabase.storage.from("profile-banners").getPublicUrl(path).data;
+    bannerUrl = `${publicUrl}?v=${Date.now()}`;
   }
 
   const { data, error } = await supabase
