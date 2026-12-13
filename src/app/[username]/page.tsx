@@ -25,7 +25,7 @@ async function PublicProfilePage({ params }: PublicPageProps) {
   const supabase = await createSupabaseServerClient();
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("id, username, display_name, bio, avatar_url")
+    .select("id, username, display_name, bio, avatar_url, banner_url")
     .eq("username", result.data)
     .maybeSingle();
 
@@ -48,6 +48,7 @@ async function PublicProfilePage({ params }: PublicPageProps) {
         display_name: profile.display_name ?? "",
         bio: profile.bio ?? "",
         avatar_url: profile.avatar_url ?? "",
+        banner_url: profile.banner_url ?? "",
       }}
       links={(links ?? []).map((link) => ({
         id: link.id,

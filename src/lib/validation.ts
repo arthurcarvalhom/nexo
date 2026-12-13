@@ -56,7 +56,6 @@ const optionalText = (max: number, message: string) =>
     .transform((value) => value || null);
 
 export const profileSchema = z.object({
-  username: usernameSchema,
   displayName: optionalText(80, "O nome pode ter no máximo 80 caracteres."),
   bio: optionalText(160, "A descrição pode ter no máximo 160 caracteres."),
   avatarUrl: z
@@ -69,6 +68,9 @@ export const profileSchema = z.object({
         .refine((value) => /^https?:\/\//i.test(value), "Use uma URL HTTP ou HTTPS.")
         .nullable(),
     ),
+  theme: z.enum(["light", "dark"], {
+    error: "Escolha um tema válido.",
+  }),
 });
 
 export const linkSchema = z.object({
@@ -82,7 +84,15 @@ export const linkSchema = z.object({
     .trim()
     .max(2048, "A URL pode ter no máximo 2048 caracteres.")
     .url("Informe uma URL válida.")
-    .refine((value) => /^https?:\/\//i.test(value), "Use uma URL HTTP ou HTTPS."),
+    .refine((value) => /^https?:\/\//i.test(value), "Use uma URL HTTP ou HTTPS.")
+    .refine((value) => {
+      try {
+        const url = new URL(value);
+        return !url.username && !url.password;
+      } catch {
+        return false;
+      }
+    }, "Remova usuário e senha do endereço do link."),
   description: optionalText(
     160,
     "A descrição do link pode ter no máximo 160 caracteres.",

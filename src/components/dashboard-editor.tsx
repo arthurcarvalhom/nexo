@@ -9,6 +9,8 @@ export type ProfileData = {
   display_name: string;
   bio: string;
   avatar_url: string;
+  banner_url: string;
+  theme: "light" | "dark";
 };
 export type LinkData = {
   id: string;
@@ -42,7 +44,7 @@ function Feedback({ state }: { state: ActionState }) {
 function ProfileForm({ profile, action }: { profile: ProfileData; action: FormAction }) {
   const [state, formAction, isPending] = useActionState(action, {});
   return (
-    <form className="editor-card profile-form" action={formAction}>
+    <form className="editor-card profile-form" action={formAction} encType="multipart/form-data">
       <div className="card-heading"><div><span className="card-kicker">SUA IDENTIDADE</span><h2>O seu perfil</h2></div><span className="heading-symbol" aria-hidden="true">✳</span></div>
       <div className="profile-form-grid">
         <div className="avatar-edit">
@@ -51,15 +53,39 @@ function ProfileForm({ profile, action }: { profile: ProfileData; action: FormAc
             // eslint-disable-next-line @next/next/no-img-element
             <img src={profile.avatar_url} alt="" />
           ) : <span aria-hidden="true">{profile.display_name.trim().charAt(0).toUpperCase() || "✳"}</span>}
-          <label className="form-field"><span>URL da foto</span><input name="avatar_url" type="url" defaultValue={profile.avatar_url} placeholder="https://…" /></label>
+          <label className="form-field"><span>Arquivo da foto</span><input name="avatar_file" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+          <label className="form-field"><span>Ou URL da foto</span><input name="avatar_url" type="url" defaultValue={profile.avatar_url} placeholder="https://…" /></label>
         </div>
         <div className="profile-fields">
           <label className="form-field"><span>Nome de exibição</span><input name="display_name" type="text" defaultValue={profile.display_name} maxLength={80} required placeholder="Como as pessoas te conhecem" /></label>
           <label className="form-field"><span>Bio <small> · até 160 caracteres</small></span><textarea name="bio" defaultValue={profile.bio} maxLength={160} rows={3} placeholder="Conte um pouquinho sobre você…" /></label>
         </div>
       </div>
-      <input type="hidden" name="username" value={profile.username} />
-      <div className="form-footer"><Feedback state={state} /><button className="button button-dark" type="submit" disabled={isPending}>{isPending ? "Salvando…" : "Salvar perfil"} <span aria-hidden="true">↗</span></button></div>
+      <section id="aparencia" className="profile-appearance">
+        <div className="appearance-heading"><div><span className="card-kicker">SEU ESPAÇO</span><h3>Aparência</h3></div><span className="heading-symbol" aria-hidden="true">◈</span></div>
+        <div className="appearance-grid">
+          <div className="appearance-banner-preview" aria-label="Prévia do banner do perfil">
+            {profile.banner_url ? (
+              // User-managed banner URLs cannot use next/image without host configuration.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profile.banner_url} alt="" />
+            ) : <span>Seu banner aparecerá aqui</span>}
+          </div>
+          <div className="appearance-controls">
+            <label className="form-field"><span>Banner de fundo <small>· JPEG, PNG ou WebP, até 3 MB</small></span><input name="banner_file" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+            {profile.banner_url && <label className="remove-banner-control"><input name="remove_banner" type="checkbox" value="true" /><span>Remover o banner ao salvar</span></label>}
+            <fieldset className="theme-fieldset">
+              <legend className="theme-legend">Tema do seu painel</legend>
+              <div className="theme-options">
+                <label className="theme-choice"><input type="radio" name="theme" value="light" defaultChecked={profile.theme === "light"} /><span><b>Claro</b><small>Interface clara</small></span></label>
+                <label className="theme-choice"><input type="radio" name="theme" value="dark" defaultChecked={profile.theme === "dark"} /><span><b>Escuro</b><small>Interface escura</small></span></label>
+              </div>
+              <p className="theme-hint">Essa escolha afeta apenas o seu painel, não o perfil público.</p>
+            </fieldset>
+          </div>
+        </div>
+      </section>
+      <div className="form-footer"><Feedback state={state} /><button className="button button-dark" type="submit" disabled={isPending}>{isPending ? "Salvando…" : "Salvar alterações"} <span aria-hidden="true">↗</span></button></div>
     </form>
   );
 }
@@ -143,12 +169,13 @@ export default function DashboardEditor({
   }
 
   return (
-    <main className="dashboard-shell">
+    <main className={`dashboard-shell dashboard-theme-${profile.theme}`}>
       <aside className="dashboard-sidebar">
         <Link className="wordmark dashboard-brand" href="/" aria-label="Nexo, início"><span className="brand-mark">n.</span><span>Nexo</span></Link>
         <div className="sidebar-overline">SEU ESPAÇO</div>
         <nav className="dashboard-nav" aria-label="Navegação do painel">
           <a className="dashboard-nav-item selected" href="#perfil"><span aria-hidden="true">◫</span> Editar perfil</a>
+          <a className="dashboard-nav-item" href="#aparencia"><span aria-hidden="true">◈</span> Aparência</a>
           <a className="dashboard-nav-item" href="#links"><span aria-hidden="true">↗</span> Seus links <span className="nav-count">{links.length}</span></a>
         </nav>
         <div className="sidebar-bottom">

@@ -34,7 +34,7 @@ async function DashboardContent() {
     await Promise.all([
       supabase
         .from("profiles")
-        .select("username, display_name, bio, avatar_url")
+        .select("username, display_name, bio, avatar_url, banner_url, theme")
         .eq("id", user.id)
         .maybeSingle(),
       supabase
@@ -54,6 +54,8 @@ async function DashboardContent() {
     display_name: profile?.display_name ?? "",
     bio: profile?.bio ?? "",
     avatar_url: profile?.avatar_url ?? "",
+    banner_url: profile?.banner_url ?? "",
+    theme: profile?.theme === "dark" ? "dark" : "light",
   };
   const linkData: LinkData[] = (links ?? []).map((link) => ({
     id: link.id,

@@ -6,6 +6,8 @@ create table if not exists public.profiles (
   display_name text,
   bio text,
   avatar_url text,
+  banner_url text,
+  theme text not null default 'light',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint profiles_username_format check (
@@ -26,6 +28,15 @@ create table if not exists public.profiles (
       char_length(avatar_url) <= 2048
       and avatar_url ~* '^https?://[^[:space:]]+$'
     )
+  ),
+  constraint profiles_banner_url check (
+    banner_url is null or (
+      char_length(banner_url) <= 2048
+      and banner_url ~* '^https?://[^[:space:]]+$'
+    )
+  ),
+  constraint profiles_theme check (
+    theme in ('light', 'dark')
   )
 );
 
@@ -57,10 +68,15 @@ create index if not exists links_active_user_idx
   where is_active = true;
 
 alter table public.profiles
+  add column if not exists banner_url text,
+  add column if not exists theme text not null default 'light';
+alter table public.profiles
   drop constraint if exists profiles_username_format,
   drop constraint if exists profiles_display_name_length,
   drop constraint if exists profiles_bio_length,
-  drop constraint if exists profiles_avatar_url;
+  drop constraint if exists profiles_avatar_url,
+  drop constraint if exists profiles_banner_url,
+  drop constraint if exists profiles_theme;
 alter table public.profiles
   add constraint profiles_username_format check (
     username = lower(username)
@@ -82,6 +98,15 @@ alter table public.profiles
       char_length(avatar_url) <= 2048
       and avatar_url ~* '^https?://[^[:space:]]+$'
     )
+  ),
+  add constraint profiles_banner_url check (
+    banner_url is null or (
+      char_length(banner_url) <= 2048
+      and banner_url ~* '^https?://[^[:space:]]+$'
+    )
+  ),
+  add constraint profiles_theme check (
+    theme in ('light', 'dark')
   );
 
 alter table public.links
@@ -156,11 +181,11 @@ create policy "Users delete their own links"
   using ((select auth.uid()) = user_id);
 
 revoke all on public.profiles from anon, authenticated;
-grant select (id, username, display_name, bio, avatar_url, created_at, updated_at)
+grant select (id, username, display_name, bio, avatar_url, banner_url, theme, created_at, updated_at)
   on public.profiles to anon, authenticated;
-grant insert (id, username, display_name, bio, avatar_url, updated_at)
+grant insert (id, username, display_name, bio, avatar_url, banner_url, theme, updated_at)
   on public.profiles to authenticated;
-grant update (username, display_name, bio, avatar_url, updated_at)
+grant update (username, display_name, bio, avatar_url, banner_url, theme, updated_at)
   on public.profiles to authenticated;
 grant delete on public.profiles to authenticated;
 
@@ -172,6 +197,126 @@ grant insert (user_id, title, url, description, is_active, position)
 grant update (title, url, description, is_active, position, updated_at)
   on public.links to authenticated;
 grant delete on public.links to authenticated;
+
+insert into storage.buckets (
+  id,
+  name,
+  public,
+  file_size_limit,
+  allowed_mime_types
+)
+values (
+  'avatars',
+  'avatars',
+  true,
+  1572864,
+  array['image/jpeg', 'image/png', 'image/webp']
+)
+on conflict (id) do update
+set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+insert into storage.buckets (
+  id,
+  name,
+  public,
+  file_size_limit,
+  allowed_mime_types
+)
+values (
+  'profile-banners',
+  'profile-banners',
+  true,
+  3145728,
+  array['image/jpeg', 'image/png', 'image/webp']
+)
+on conflict (id) do update
+set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Users read their own avatar files" on storage.objects;
+create policy "Users read their own avatar files"
+  on storage.objects for select
+  to authenticated
+  using (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = (select auth.uid()::text)
+  );
+
+drop policy if exists "Users upload their own avatar files" on storage.objects;
+create policy "Users upload their own avatar files"
+  on storage.objects for insert
+  to authenticated
+  with check (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = (select auth.uid()::text)
+  );
+
+drop policy if exists "Users update their own avatar files" on storage.objects;
+create policy "Users update their own avatar files"
+  on storage.objects for update
+  to authenticated
+  using (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = (select auth.uid()::text)
+  )
+  with check (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = (select auth.uid()::text)
+  );
+
+drop policy if exists "Users delete their own avatar files" on storage.objects;
+create policy "Users delete their own avatar files"
+  on storage.objects for delete
+  to authenticated
+  using (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = (select auth.uid()::text)
+  );
+
+drop policy if exists "Users read their own profile banner files" on storage.objects;
+create policy "Users read their own profile banner files"
+  on storage.objects for select
+  to authenticated
+  using (
+    bucket_id = 'profile-banners'
+    and (storage.foldername(name))[1] = (select auth.uid()::text)
+  );
+
+drop policy if exists "Users upload their own profile banner files" on storage.objects;
+create policy "Users upload their own profile banner files"
+  on storage.objects for insert
+  to authenticated
+  with check (
+    bucket_id = 'profile-banners'
+    and (storage.foldername(name))[1] = (select auth.uid()::text)
+  );
+
+drop policy if exists "Users update their own profile banner files" on storage.objects;
+create policy "Users update their own profile banner files"
+  on storage.objects for update
+  to authenticated
+  using (
+    bucket_id = 'profile-banners'
+    and (storage.foldername(name))[1] = (select auth.uid()::text)
+  )
+  with check (
+    bucket_id = 'profile-banners'
+    and (storage.foldername(name))[1] = (select auth.uid()::text)
+  );
+
+drop policy if exists "Users delete their own profile banner files" on storage.objects;
+create policy "Users delete their own profile banner files"
+  on storage.objects for delete
+  to authenticated
+  using (
+    bucket_id = 'profile-banners'
+    and (storage.foldername(name))[1] = (select auth.uid()::text)
+  );
 
 create or replace function public.create_profile_for_new_user()
 returns trigger
