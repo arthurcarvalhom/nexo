@@ -1,15 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { PLAN_ORDER, PLANS, type PlanId } from "@/lib/plans";
 
 export default function PlanSelector({ currentPlan }: { currentPlan: PlanId }) {
   const [loadingPlan, setLoadingPlan] = useState<PlanId | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [needsAuth, setNeedsAuth] = useState(false);
 
   async function handleUpgrade(planId: PlanId) {
     if (planId === "free" || planId === currentPlan) return;
     setError(null);
+    setNeedsAuth(false);
     setLoadingPlan(planId);
     try {
       const res = await fetch("/api/checkout", {
@@ -18,6 +21,11 @@ export default function PlanSelector({ currentPlan }: { currentPlan: PlanId }) {
         body: JSON.stringify({ plan: planId }),
       });
       const data = await res.json();
+      if (res.status === 401) {
+        setNeedsAuth(true);
+        setError("Não autorizado. Faça uma conta primeiro — para assinar um plano é preciso estar logado.");
+        return;
+      }
       if (!res.ok || !data.url) {
         setError(data.error ?? "Não foi possível iniciar o checkout.");
         return;
@@ -33,9 +41,19 @@ export default function PlanSelector({ currentPlan }: { currentPlan: PlanId }) {
   return (
     <div>
       {error && (
-        <p className="form-feedback form-error" role="alert" style={{ marginBottom: "1.5rem" }}>
-          {error}
-        </p>
+        <div className="form-feedback form-error" role="alert" style={{ marginBottom: "1.5rem" }}>
+          <p>{error}</p>
+          {needsAuth && (
+            <div style={{ display: "flex", gap: "0.75rem", marginTop: "0.75rem", flexWrap: "wrap" }}>
+              <Link className="button button-dark button-compact" href="/signup">
+                Criar conta
+              </Link>
+              <Link className="button button-outline button-compact" href="/login?next=/planos">
+                Já tenho conta (Entrar)
+              </Link>
+            </div>
+          )}
+        </div>
       )}
       <div
         style={{

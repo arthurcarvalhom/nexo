@@ -15,7 +15,10 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Não autorizado. Faça uma conta primeiro para assinar um plano." },
+      { status: 401 },
+    );
   }
 
   let body: { plan?: string } = {};
