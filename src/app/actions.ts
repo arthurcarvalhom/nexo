@@ -1,6 +1,7 @@
 "use server";
 
 import type { ActionState } from "@/components/dashboard-editor";
+import { getPlanConfig } from "@/lib/plans";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   emailSchema,
@@ -426,6 +427,26 @@ export async function addLinkAction(
         : true,
   });
   if (!result.success) return failure(firstValidationMessage(result.error));
+
+  const [{ data: subscription }, { count: linkCount }] = await Promise.all([
+    supabase
+      .from("subscriptions")
+      .select("plan, status")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("links")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id),
+  ]);
+
+  const activePlan =
+    subscription?.status === "active" ? getPlanConfig(subscription.plan) : getPlanConfig("free");
+  if (activePlan.maxLinks !== null && (linkCount ?? 0) >= activePlan.maxLinks) {
+    return failure(
+      `Você atingiu o limite de ${activePlan.maxLinks} links do plano ${activePlan.name}. Faça upgrade em /planos para adicionar mais.`,
+    );
+  }
 
   const { data: lastLink } = await supabase
     .from("links")
