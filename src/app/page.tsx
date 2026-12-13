@@ -114,7 +114,15 @@ export default function Home() {
         <span className="cta-login">Já tem um espaço? <Link href="/login">Entre na sua conta</Link></span>
       </section>
 
-      <footer className="site-footer"><Link className="wordmark footer-mark" href="/"><span className="brand-mark">n.</span><span>Nexo</span></Link><span>Um lugar só seu, na internet toda.</span><span>Feito com intenção, no Brasil. <b>✳</b></span></footer>
+      <footer className="site-footer">
+        <Link className="wordmark footer-mark" href="/"><span className="brand-mark">n.</span><span>Nexo</span></Link>
+        <span>© 2026 Nexo — Arthur. Todos os direitos reservados.</span>
+        <span style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
+          <Link href="/privacidade">Privacidade</Link>
+          <Link href="/termos">Termos de Uso</Link>
+          <Link href="/faq">FAQ</Link>
+        </span>
+      </footer>
     </main>
   );
 }
